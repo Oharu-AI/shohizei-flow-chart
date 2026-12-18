@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>消費税法「簡易課税」計算フローチャート（TAC答案順）</title>
+<style>
+:root{
+  --bg:#f2f8f6;
+  --card:#ffffff;
+  --ink:#122926;
+  --muted:#47635e;
+  --line:#cde0dc;
+  --primary:#0f5c52;
+  --primary-dark:#0b443d;
+  --primary-soft:#e6f6f3;
+  --normal:#0f2942;
+  --ge-bg:#eff6ff;--ge-ink:#1d4ed8;--ge-bd:#93c5fd;
+  --gt-bg:#fff1f2;--gt-ink:#be123c;--gt-bd:#fda4af;
+  --lt-bg:#fffbeb;--lt-ink:#b45309;--lt-bd:#fcd34d;
+  --le-bg:#ecfdf5;--le-ink:#047857;--le-bd:#6ee7b7;
+  --shadow:0 3px 10px rgba(15,92,82,.07);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font:15px/1.68 -apple-system,BlinkMacSystemFont,'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+.wrap{max-width:980px;margin:0 auto;padding:18px 14px 80px}
+
+/* Sticky top bar */
+.topbar{
+  position:sticky;top:0;z-index:50;
+  background:rgba(15,92,82,.96);
+  backdrop-filter:blur(8px);
+  color:#fff;
+  padding:8px 14px;
+  border-bottom:1px solid rgba(255,255,255,.15);
+}
+.topbar-in{
+  max-width:980px;margin:0 auto;
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;
+}
+.brand{font-weight:800;font-size:14px;display:flex;align-items:center;gap:8px}
+.brand .pill{background:#fff;color:var(--primary);font-size:11px;padding:2px 8px;border-radius:999px;font-weight:900}
+.top-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.btn-top{
+  appearance:none;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);
+  color:#fff;font:600 12px/1.2 inherit;padding:6px 10px;border-radius:8px;cursor:pointer;
+  text-decoration:none;display:inline-flex;align-items:center;gap:5px;
+}
+.btn-top:hover{background:rgba(255,255,255,.22)}
+.btn-top.active{background:#ef4444;border-color:#fca5a5}
+.btn-top.normal-link{background:var(--normal);border-color:#93c5fd;font-weight:700}
+
+/* Header card */
+header.hero{
+  background:var(--card);border:1px solid var(--line);border-radius:16px;
+  padding:20px 22px;margin-bottom:18px;box-shadow:var(--shadow);
+}
+.hero-tag{
+  display:inline-block;background:var(--primary-soft);color:var(--primary);
+  font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px;margin-bottom:8px;
+}
+h1{margin:0 0 10px;font-size:clamp(20px,3.2vw,26px);line-height:1.35;color:var(--primary-dark)}
+.hero-sub{margin:0 0 12px;color:var(--muted);font-size:14px}
+.diff-banner{
+  background:#fffbeb;border:1.5px solid #f59e0b;border-radius:10px;
+  padding:9px 12px;font-size:13px;color:#78350f;margin-bottom:14px;font-weight:600;
+}
+.legend{
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+  padding:10px 12px;background:#f7fbfa;border:1px solid #d7e8e4;border-radius:10px;
+  font-size:12px;color:var(--muted);margin-bottom:14px;
+}
+
+/* Minimap (TAC Simplified Answer Sheet order: Ⅰ〜Ⅹ) */
+.minimap{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));gap:6px;
+}
+.minimap a{
+  display:flex;flex-direction:column;gap:2px;
+  padding:8px 10px;border-radius:10px;text-decoration:none;
+  background:#f7fbfa;border:1px solid #cfe2de;color:var(--ink);
+  transition:transform .12s,border-color .12s,background .12s;
+}
+.minimap a:hover{border-color:var(--primary);background:var(--primary-soft);transform:translateY(-1px)}
+.minimap .roman{font-size:11px;font-weight:800;color:var(--primary)}
+.minimap .mtitle{font-size:12.5px;font-weight:700;line-height:1.3}
+.minimap a.to-normal{background:#eaf2fa;border-color:#93c5fd;color:var(--normal)}
+.minimap a.to-normal .roman{color:var(--normal)}
+
+/* Badges */
+b.bd{
+  display:inline-block;padding:1px 7px;border-radius:6px;font-size:.94em;font-weight:800;
+  border:1px solid #cbd5e1;background:#f1f5f9;color:#334155;margin:1px 2px;
+}
+b.ge{background:var(--ge-bg);color:var(--ge-ink);border-color:var(--ge-bd)}
+b.gt{background:var(--gt-bg);color:var(--gt-ink);border-color:var(--gt-bd)}
+b.lt{background:var(--lt-bg);color:var(--lt-ink);border-color:var(--lt-bd)}
+b.le{background:var(--le-bg);color:var(--le-ink);border-color:var(--le-bd)}
+
+body.mask b.bd{
+  background:#fecdd3 !important;border-color:#fb7185 !important;color:transparent !important;
+  cursor:pointer;user-select:none;
+}
+body.mask b.bd.show{
+  background:#fff1f2 !important;color:#be123c !important;border-color:#fda4af !important;
+}
+.mask-hint{
+  display:none;background:#fff1f2;color:#9f1239;border:1px solid #fecdd3;
+  padding:8px 12px;border-radius:10px;font-size:13px;font-weight:700;margin-bottom:12px;
+}
+body.mask .mask-hint{display:block}
+
+.why{
+  margin-top:8px;padding:8px 11px;border-radius:8px;
+  background:#f4faf8;border-left:3px solid #2a9d8f;
+  font-size:12.5px;color:#375751;line-height:1.55;
+}
+body.no-why .why{display:none}
+
+/* Section container */
+section.sheet{
+  background:var(--card);border:1px solid var(--line);border-radius:16px;
+  box-shadow:var(--shadow);margin-bottom:20px;overflow:hidden;
+  scroll-margin-top:66px;
+}
+.sheet-head{
+  background:var(--primary);color:#fff;padding:12px 18px;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+}
+.sheet-num{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:30px;height:30px;padding:0 8px;border-radius:8px;
+  background:rgba(255,255,255,.2);font-weight:900;font-size:15px;
+}
+.sheet-head h2{margin:0;font-size:17px;line-height:1.35;font-weight:800}
+.sheet-ref{margin-left:auto;font-size:12px;color:#ccf0ea;font-weight:600}
+.sheet-body{padding:18px}
+
+/* TAC box */
+.tac-box{
+  border:1.5px solid #9ec2ba;border-radius:12px;overflow:hidden;margin-bottom:14px;background:#fff;
+}
+.tac-box:last-child{margin-bottom:0}
+.tac-box-head{
+  background:#eaf6f3;border-bottom:1.5px solid #cde0dc;padding:8px 14px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+}
+.tac-box-head h3{margin:0;font-size:15px;font-weight:800;color:var(--primary-dark)}
+.tac-box-head .subtag{font-size:11.5px;font-weight:700;color:var(--primary);background:#fff;padding:2px 8px;border-radius:6px;border:1px solid #b8dbd4}
+.tac-box-body{padding:13px 15px}
+
+/* Formula */
+.formula{
+  background:var(--primary-dark);color:#fff;border-radius:10px;padding:11px 14px;
+  font-weight:800;font-size:14.5px;text-align:center;margin:6px 0 10px;
+}
+.formula span{color:#99f6e4}
+
+/* Flowchart Nodes & Branches */
+.node{
+  border:2px solid #b8dbd4;border-radius:14px;background:#fff;
+  padding:14px 16px;margin-bottom:12px;scroll-margin-top:76px;
+}
+.node:last-child{margin-bottom:0}
+.node-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.step-badge{
+  background:var(--primary);color:#fff;font-size:11px;font-weight:800;
+  padding:2px 8px;border-radius:6px;
+}
+.step-badge.purple{background:#6d28d9}
+.node-title{font-size:15.5px;font-weight:800;color:var(--primary-dark);margin:0}
+.node-desc{margin:4px 0 10px;font-size:13.5px;color:#334e49}
+
+.branches{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.branches.three{grid-template-columns:repeat(3,1fr)}
+.branch{
+  border-radius:11px;padding:11px 12px;border:2px solid #cbd5e1;background:#f8fafc;
+  display:flex;flex-direction:column;gap:5px;text-decoration:none;color:inherit;
+}
+.branch.teal{background:#e6f6f3;border-color:#14b8a6}
+.branch.purple{background:#f5f3ff;border-color:#8b5cf6}
+.branch.warn{background:#fffbeb;border-color:#f59e0b}
+.branch.blue{background:#eff6ff;border-color:#3b82f6}
+.branch-cond{font-weight:800;font-size:14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.branch-detail{font-size:12.5px;color:#475569;line-height:1.5}
+
+.arrow-down{
+  display:flex;justify-content:center;align-items:center;height:26px;position:relative;
+}
+.arrow-down::before{
+  content:'';position:absolute;top:0;bottom:4px;left:50%;width:2px;background:#5ea89b;transform:translateX(-50%);
+}
+.arrow-down::after{
+  content:'▼';position:absolute;bottom:-2px;left:50%;transform:translateX(-50%);font-size:11px;color:#5ea89b;
+}
+
+/* Business type cards (第1種〜第6種) */
+.biz-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.biz-card{
+  border:1.5px solid #cde0dc;border-radius:10px;padding:10px 11px;background:#fafdfb;
+}
+.biz-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.biz-name{font-weight:800;font-size:13.5px;color:var(--primary-dark)}
+.biz-rate{
+  background:var(--primary);color:#fff;font-weight:900;font-size:13px;
+  padding:2px 8px;border-radius:999px;
+}
+.biz-desc{font-size:12px;color:#475569;line-height:1.45}
+
+.calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.calc-card{
+  border:1px solid #cde0dc;border-radius:10px;padding:10px 12px;background:#f7fbfa;
+}
+.calc-card h4{margin:0 0 5px;font-size:13.5px;color:var(--primary-dark)}
+.calc-card p{margin:0;font-size:13px;color:#334e49}
+
+table.flow-tbl{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+table.flow-tbl th,table.flow-tbl td{border:1px solid #cde0dc;padding:8px 10px;text-align:left}
+table.flow-tbl th{background:#eaf6f3;color:var(--primary-dark);font-weight:800}
+
+footer{font-size:12.5px;color:var(--muted);padding:14px 4px;line-height:1.7}
+.fab{
+  position:fixed;bottom:14px;right:14px;z-index:40;
+  background:var(--primary);color:#fff;text-decoration:none;
+  padding:9px 14px;border-radius:999px;font-size:13px;font-weight:800;
+  box-shadow:0 4px 14px rgba(15,92,82,.28);
+}
+
+@media(max-width:680px){
+  .wrap{padding:12px 9px 76px}
+  header.hero{padding:15px 14px}
+  .sheet-body{padding:12px}
+  .branches,.branches.three,.calc-grid,.biz-grid{grid-template-columns:1fr}
+  .minimap{grid-template-columns:repeat(2,1fr)}
+  .sheet-ref{display:none}
+  .brand span.long{display:none}
+}
+@media print{
+  .topbar,.fab,.minimap{display:none !important}
+  body{background:#fff;font-size:10pt}
+  .wrap{max-width:none;padding:0}
+  section.sheet,.node,.tac-box{break-inside:avoid;box-shadow:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body id="top">
+
+<div class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <span class="pill">簡易課税</span>
+      <span>消費税法 計算フロー</span>
+      <span class="long" style="font-weight:500;opacity:.85;font-size:12px">｜TAC簡易課税答案用紙順（Ⅰ〜Ⅹ）</span>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="btn-top" id="btnRed">赤シート：OFF</button>
+      <button type="button" class="btn-top" id="btnWhy">理屈：ON</button>
+      <button type="button" class="btn-top" onclick="window.print()">印刷</button>
+      <a class="btn-top normal-link" href="index.html">← 原則課税に戻る</a>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="hero">
+    <span class="hero-tag">税理士試験 消費税法 ｜ TAC簡易課税答案用紙（No.4-④形式）準拠</span>
+    <h1>消費税法「簡易課税」計算フローチャート（＋2割・3割特例）</h1>
+    <p class="hero-sub">簡易課税「適用あり」のときに使う専用フォーマットです。TACの簡易課税答案用紙の並び順（Ⅰ〜Ⅹ）そのままに整理しています。</p>
+    <div class="diff-banner">
+      ⚠️ <strong>原則課税との最大のちがい：</strong>簡易課税では<strong>「Ⅳ 売上返還」「Ⅴ 貸倒れ」を「Ⅵ 仕入税額」より先に計算</strong>します！（基礎税額＝売上税額＋貸倒回収−売上返還 を出すため。非課税・輸出免税は一切使わない！）
+    </div>
+    <div class="mask-hint">🔴 暗記モード（赤シート）ON：隠れた数字・条件をタップすると1つずつ確認できます。</div>
+    <div class="legend">
+      <strong>境界の色分け：</strong>
+      <span><b class="bd ge">以上</b> 含む（上）</span>
+      <span><b class="bd gt">超</b> 含まない（上）</span>
+      <span><b class="bd lt">未満</b> 含まない（下）</span>
+      <span><b class="bd le">以下</b> 含む（下）</span>
+      <span><b class="bd">固定率・式</b></span>
+    </div>
+    <nav class="minimap" aria-label="TAC簡易課税答案用紙の並び順">
+      <a href="index.html#sec1" class="to-normal"><span class="roman">Ⅰ</span><span class="mtitle">納税義務判定へ ←</span></a>
+      <a href="#s2"><span class="roman">Ⅱ</span><span class="mtitle">簡易課税の適用</span></a>
+      <a href="#s3"><span class="roman">Ⅲ</span><span class="mtitle">課税標準・売上税額</span></a>
+      <a href="#s4"><span class="roman">Ⅳ</span><span class="mtitle">売上げの返還等</span></a>
+      <a href="#s5"><span class="roman">Ⅴ</span><span class="mtitle">貸倒れ税額</span></a>
+      <a href="#s6"><span class="roman">Ⅵ</span><span class="mtitle">仕入税額（75%等）</span></a>
+      <a href="#s7"><span class="roman">Ⅶ</span><span class="mtitle">控除税額小計</span></a>
+      <a href="#s8"><span class="roman">Ⅷ</span><span class="mtitle">差引税額</span></a>
+      <a href="#s9"><span class="roman">Ⅸ</span><span class="mtitle">中間納付税額</span></a>
+      <a href="#s10"><span class="roman">Ⅹ</span><span class="mtitle">納付税額</span></a>
+    </nav>
+  </header>
+
+  <!-- ==================== Ⅱ 簡易課税制度の適用の有無の判定 ==================== -->
+  <section class="sheet" id="s2">
+    <div class="sheet-head">
+      <span class="sheet-num">Ⅱ</span>
+      <h2>簡易課税制度の適用の有無の判定</h2>
+      <span class="sheet-ref">法37・令57</span>
+    </div>
+    <div class="sheet-body">
+      <div class="branches">
+        <div class="branch teal">
+          <div class="branch-cond">通常の簡易課税（すべて満たす）</div>
+          <div class="branch-detail">
+            ① <strong>届出書の提出あり</strong>（原則：適用期の前日まで・2年継続）<br>
+            ② 基準期間の課税売上高 <b class="bd le">5,000万円以下</b>（※基準期間なしも可）<br>
+            ③ 調整対象固定資産・高額特定資産等の<strong>適用制限なし</strong>
+          </div>
+        </div>
+        <div class="branch purple">
+          <div class="branch-cond">★ 2割特例・3割特例（インボイス）</div>
+          <div class="branch-detail">
+            インボイス登録がなければ免税となる事業者等<br>
+            ・<strong>2割特例</strong>（R5.10〜R8.9の日を含む期）：基礎税額 × <b class="bd">80%控除</b><br>
+            ・<strong>3割特例</strong>（R9・10年の個人）：基礎税額 × <b class="bd">70%控除</b>
+          </div>
+        </div>
+      </div>
+      <div class="why">💡 <strong>TAC答案の書き方：</strong>「(1) 届出書の提出あり」「(2) 基準期間の課税売上高 ≦ 50,000,000 ∴ 適用あり」と2行で簡潔に書く！</div>
+    </div>
+  </section>
+
+  <!-- ==================== Ⅲ 課税標準額に対する消費税額の計算等 ==================== -->
+  <section class="sheet" id="s3">
+    <div class="sheet-head">
+      <span class="sheet-num">Ⅲ</span>
+      <h2>課税標準額に対する消費税額の計算等</h2>
+      <span class="sheet-ref">★この段階で「第一種〜第六種」に分けて集計！</span>
+    </div>
+    <div class="sheet-body">
+      <div class="tac-box">
+        <div class="tac-box-head">
+          <h3>【課税標準額】</h3>
+          <span class="subtag">課税売上げのみ！非課税・輸出免税は使わない</span>
+        </div>
+        <div class="tac-box-body">
+          <p class="node-desc">
+            後の業種別集計にそのまま使えるよう、<strong>【課税標準額】の段階で第一種〜第六種に分けて税込金額を並べる</strong>のがTAC流！
+          </p>
+          <div class="formula">（第一種＋第二種＋…＋第六種）× <span>100 ÷ 110</span>（軽減は <span>100 ÷ 108</span>）→ 千円未満切捨</div>
+          <div class="biz-grid">
+            <div class="biz-card">
+              <div class="biz-top"><span class="biz-name">第1種 卸売業</span><span class="biz-rate">90%</span></div>
+              <div class="biz-desc">仕入商品を性質・形状を変えず<strong>他の事業者へ</strong>販売</div>
+            </div>
+            <div class="biz-card">
+              <div class="biz-top"><span class="biz-name">第2種 小売業等</span><span class="biz-rate">80%</span></div>
+              <div class="biz-desc">仕入商品をそのまま<strong>消費者へ</strong>販売（飲食料品の農林漁業も）</div>
+            </div>
+            <div class="biz-card">
+              <div class="biz-top"><span class="biz-name">第3種 製造業等</span><span class="biz-rate">70%</span></div>
+              <div class="biz-desc">製造・建設・鉱業など（事業者・消費者どちらへの販売も可）</div>
+            </div>
+            <div class="biz-card">
+              <div class="biz-top"><span class="biz-name">第4種 その他</span><span class="biz-rate">60%</span></div>
+              <div class="biz-desc">飲食店業、加工賃収入、<strong>事業用固定資産の売却</strong>など</div>
+            </div>
+            <div class="biz-card">
+              <div class="biz-top"><span class="biz-name">第5種 サービス業等</span><span class="biz-rate">50%</span></div>
+              <div class="biz-desc">運輸通信・金融保険・倉庫保管・その他サービス業</div>
+            </div>
+            <div class="biz-card">
+              <div class="biz-top"><span class="biz-name">第6種 不動産業</span><span class="biz-rate">40%</span></div>
+              <div class="biz-desc">駐車場・事務所賃貸、不動産仲介など（※住宅家賃は非課税）</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="calc-grid">
+        <div class="tac-box" style="margin-bottom:0">
+          <div class="tac-box-head"><h3>【課税標準額に対する消費税額】</h3><span class="subtag">1円未満切捨</span></div>
+          <div class="tac-box-body">
+            標準 × <b class="bd">7.8%</b> ＋ 軽減 × <b class="bd">6.24%</b>
+          </div>
+        </div>
+        <div class="tac-box" style="margin-bottom:0">
+          <div class="tac-box-head"><h3>【貸倒回収に係る消費税額】</h3><span class="subtag">加算 ＋</span></div>
+          <div class="tac-box-body">
+            償却債権取立益 × <b class="bd">7.8 ÷ 110</b>（軽減 <b class="bd">6.24 ÷ 108</b>）<br>
+            <span style="font-size:12px;color:#be123c;font-weight:700">※業種別の売上・税額には入れず、Ⅵの基礎税額にだけ足す！</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== Ⅳ 売上げの返還等対価 & Ⅴ 貸倒れ ==================== -->
+  <div class="calc-grid" style="margin-bottom:20px">
+    <section class="sheet" id="s4" style="margin-bottom:0">
+      <div class="sheet-head">
+        <span class="sheet-num">Ⅳ</span>
+        <h2>売上げの返還等対価に係る税額</h2>
+      </div>
+      <div class="sheet-body">
+        <p class="node-desc"><strong>業種ごと</strong>に税込返還額を集計 → 合計 × <b class="bd">7.8 ÷ 110</b>（軽減 <b class="bd">6.24 ÷ 108</b>）</p>
+        <div class="why">💡 Ⅵの「基礎税額」と「業種別売上・税額」の両方で引くため、仕入より先にここで出す！</div>
+      </div>
+    </section>
+
+    <section class="sheet" id="s5" style="margin-bottom:0">
+      <div class="sheet-head">
+        <span class="sheet-num">Ⅴ</span>
+        <h2>貸倒れに係る税額の計算</h2>
+      </div>
+      <div class="sheet-body">
+        <p class="node-desc">税込貸倒確定額 × <b class="bd">7.8 ÷ 110</b>（軽減 <b class="bd">6.24 ÷ 108</b>）</p>
+        <div class="why">💡 <strong>超重要：</strong>貸倒れは<strong>Ⅵの「基礎税額」からは引かない！</strong>Ⅶの控除税額小計で引く！</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== Ⅵ 仕入れに係る消費税額の計算 ==================== -->
+  <section class="sheet" id="s6">
+    <div class="sheet-head">
+      <span class="sheet-num">Ⅵ</span>
+      <h2>仕入れに係る消費税額の計算（みなし仕入）</h2>
+      <span class="sheet-ref">TAC答案：(1)売上高 → (2)消費税額 → (3)基礎税額 → (4)仕入税額 → (5)判定</span>
+    </div>
+    <div class="sheet-body">
+
+      <!-- (1) & (2) -->
+      <div class="calc-grid" style="margin-bottom:12px">
+        <div class="node" style="margin-bottom:0">
+          <div class="node-head"><span class="step-badge">(1)</span><h3 class="node-title">業種別の課税売上高（税抜）</h3></div>
+          <p class="node-desc">各業種の（税込売上 − 税込返還）× <b class="bd">100 ÷ 110</b>（or 108）<br>👉 <strong>75%特例の判定</strong>に使う！（※貸倒回収・輸出・非課税は除く）</p>
+        </div>
+        <div class="node" style="margin-bottom:0">
+          <div class="node-head"><span class="step-badge">(2)</span><h3 class="node-title">業種別の消費税額（T）</h3></div>
+          <p class="node-desc">各業種の（税込売上 − 税込返還）× <b class="bd">7.8 ÷ 110</b>（or 6.24/108）<br>👉 <strong>みなし仕入率の加重平均</strong>に使う！（※千円切捨前の売上ベース）</p>
+        </div>
+      </div>
+
+      <div class="arrow-down"></div>
+
+      <!-- (3) 基礎税額 -->
+      <div class="node">
+        <div class="node-head"><span class="step-badge">(3)</span><h3 class="node-title">基礎税額の計算</h3></div>
+        <div class="formula">基礎税額 ＝ <span>Ⅲ 課標・消費税額</span> ＋ <span>Ⅲ 貸倒回収税額</span> − <span>Ⅳ 売上返還税額</span></div>
+        <p class="node-desc" style="margin-bottom:0">※マイナスなら <b class="bd">0円</b>。<strong>貸倒れ税額（Ⅴ）は絶対に入れない！</strong></p>
+      </div>
+
+      <div class="arrow-down"></div>
+
+      <!-- (4) 仕入税額の分岐フロー -->
+      <div class="node" id="special">
+        <div class="node-head"><span class="step-badge">(4)</span><h3 class="node-title">みなし仕入税額の計算（パターン分岐）</h3></div>
+        <div class="branches three">
+          <div class="branch purple">
+            <div class="branch-cond">★ 2割・3割特例を使う場合</div>
+            <div class="branch-detail">
+              業種区分・75%判定は<strong>全部不要！</strong><br>
+              ・2割特例：基礎税額 × <b class="bd">80%</b><br>
+              ・3割特例：基礎税額 × <b class="bd">70%</b>
+            </div>
+          </div>
+          <div class="branch teal">
+            <div class="branch-cond">1事業のみ ／ 未区分あり</div>
+            <div class="branch-detail">
+              ・1事業のみ：基礎税額 × その率<br>
+              ・区分なし部分：その中の<strong>最も低い率</strong>（区分済みまで一律に下げない）
+            </div>
+          </div>
+          <div class="branch blue">
+            <div class="branch-cond">2事業以上（区分あり）</div>
+            <div class="branch-detail">
+              下の<strong>「①原則」「②特例イ（1事業）」「②特例ロ（2事業）」</strong>を比較して<strong>最大額（有利選択）</strong>！
+            </div>
+          </div>
+        </div>
+
+        <div class="calc-grid" style="margin-top:12px">
+          <div class="calc-card">
+            <h4>① 原則（加重平均）</h4>
+            <p><b class="bd">基礎税額 × Σ(各業種のT × 各率) ÷ 全T</b><br>※端数を丸めず計算し、最後に1円未満切捨。</p>
+          </div>
+          <div class="calc-card">
+            <h4>② 特例イ：特定1事業（2事業以上）</h4>
+            <p>判定：<b class="bd">特定1事業の売上高 ÷ 全売上高</b> <b class="bd ge">75%以上</b><br>→ 適用あり！ <b class="bd">基礎税額 × その1事業の率</b></p>
+          </div>
+        </div>
+        <div class="calc-card" style="margin-top:10px;background:#fffbeb;border-color:#fcd34d">
+          <h4>② 特例ロ：特定2事業（3事業以上）</h4>
+          <p>
+            判定：<b class="bd">(高い率の売上高 ＋ 低い率の売上高) ÷ 全売上高</b> <b class="bd ge">75%以上</b> → 適用あり！<br>
+            計算：<b class="bd">基礎税額 ×｛(高い率のT × 高い率) ＋ (残り全部のT × 低い率)｝÷ 全T</b><br>
+            <span style="font-size:12px;color:#92400e">※「高い率」を使えるのはその1事業だけ！残りの事業すべてに「低い率」を掛ける！</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="arrow-down"></div>
+
+      <!-- (5) 判定 -->
+      <div class="node" style="border-color:var(--primary);background:var(--primary-soft)">
+        <div class="node-head"><span class="step-badge">(5) 判定</span><h3 class="node-title">一番大きい控除対象仕入税額を選択！</h3></div>
+        <p class="node-desc" style="margin-bottom:0">
+          ①原則・②特例イ・②特例ロ の金額を並べて「<strong>A ＞ B ＞ C ∴ A</strong>」と書く。<br>
+          ※明らかに不利な組合せは省略可だが、<strong>「その他の特例は、明らかに不利であるため判定省略」と必ずコメントを書く！</strong>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== Ⅶ 控除税額小計 & Ⅷ 差引税額 ==================== -->
+  <section class="sheet" id="s7">
+    <div class="sheet-head">
+      <span class="sheet-num">Ⅶ・Ⅷ</span>
+      <h2>控除税額小計 ＆ 差引税額の計算</h2>
+      <span class="sheet-ref">国税通則法119</span>
+    </div>
+    <div class="sheet-body">
+      <div class="tac-box">
+        <div class="tac-box-head"><h3>Ⅶ 控除税額小計の計算</h3></div>
+        <div class="tac-box-body">
+          <div class="formula">控除税額小計 ＝ <span>Ⅵ 控除対象仕入税額</span> ＋ <span>Ⅳ 売上返還税額</span> ＋ <span>Ⅴ 貸倒れ税額</span></div>
+        </div>
+      </div>
+      <div class="tac-box" id="s8">
+        <div class="tac-box-head"><h3>Ⅷ 差引税額の計算</h3><span class="subtag">プラスは百円未満切捨 ／ マイナスは切捨なし</span></div>
+        <div class="tac-box-body">
+          <div class="formula">（Ⅲ 課標・消費税額 ＋ Ⅲ 貸倒回収税額） − Ⅶ 控除税額小計 → <b class="bd lt" style="background:#fff;color:#b45309">100円未満切捨</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== Ⅸ 中間納付 & Ⅹ 納付税額 ==================== -->
+  <section class="sheet" id="s9">
+    <div class="sheet-head">
+      <span class="sheet-num">Ⅸ・Ⅹ</span>
+      <h2>中間納付税額 ＆ 納付税額の計算</h2>
+      <span class="sheet-ref">法42・45・52・53</span>
+    </div>
+    <div class="sheet-body">
+      <div class="tac-box">
+        <div class="tac-box-head"><h3>Ⅸ 中間納付税額の計算</h3><span class="subtag">一月 → 三月 → 六月の順で判定！</span></div>
+        <div class="tac-box-body">
+          <table class="flow-tbl">
+            <thead>
+              <tr><th>判定順</th><th>直前期確定税額 ÷ 月数 × 対象月数</th><th>中間納付税額（各回100円未満切捨）</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>① 一月</td><td>1か月分 <b class="bd gt">400万円超</b></td><td>1か月分（百円未満切捨）× <b class="bd">11回</b></td></tr>
+              <tr><td>② 三月</td><td>3か月分 <b class="bd gt">100万円超</b></td><td>3か月分（百円未満切捨）× <b class="bd">3回</b></td></tr>
+              <tr><td>③ 六月</td><td>6か月分 <b class="bd gt">24万円超</b></td><td>6か月分（百円未満切捨）× <b class="bd">1回</b></td></tr>
+              <tr><td>④ なし</td><td>6か月分 <b class="bd le">24万円以下</b></td><td>原則不要（<b class="bd">0円</b>）</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="tac-box" id="s10">
+        <div class="tac-box-head"><h3>Ⅹ 納付税額の計算</h3></div>
+        <div class="tac-box-body">
+          <div class="formula">納付税額 ＝ <span>Ⅷ 差引税額</span> − <span>Ⅸ 中間納付税額</span></div>
+          <p class="node-desc" style="margin-bottom:0">マイナスは中間納付還付税額。地方消費税が問われたら Ⅷ差引税額 × <b class="bd">22 ÷ 78</b>（百円未満切捨）− 地方中間納付。</p>
+        </div>
+      </div>
+
+      <div style="margin-top:14px;text-align:center">
+        <a class="btn-top normal-link" href="index.html" style="padding:11px 20px;font-size:14px">← 原則課税の計算フローに戻る</a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    参照：TAC消費税法 基礎マスター実力テストNo.4-④答案用紙・解答、基本テキストNo.4、2027年度版理論マスター、国税庁タックスアンサー。
+  </footer>
+</div>
+
+<a class="fab" href="#top">↑ 先頭</a>
+
+<script>
+(() => {
+  const btnRed = document.getElementById('btnRed');
+  const btnWhy = document.getElementById('btnWhy');
+
+  function syncPrefs(red, why) {
+    document.body.classList.toggle('mask', red);
+    document.body.classList.toggle('no-why', !why);
+    btnRed.classList.toggle('active', red);
+    btnRed.textContent = '赤シート：' + (red ? 'ON' : 'OFF');
+    btnWhy.textContent = '理屈：' + (why ? 'ON' : 'OFF');
+    if (!red) document.querySelectorAll('b.bd.show').forEach(el => el.classList.remove('show'));
+    try { sessionStorage.setItem('taxFlowV2', JSON.stringify({ red, why })); } catch {}
+  }
+
+  let init = { red: false, why: true };
+  try { init = JSON.parse(sessionStorage.getItem('taxFlowV2')) || init; } catch {}
+  syncPrefs(!!init.red, init.why !== false);
+
+  btnRed.onclick = () => syncPrefs(!document.body.classList.contains('mask'), !document.body.classList.contains('no-why'));
+  btnWhy.onclick = () => syncPrefs(document.body.classList.contains('mask'), document.body.classList.contains('no-why'));
+
+  document.querySelectorAll('b.bd').forEach(el => {
+    el.addEventListener('click', (e) => {
+      if (document.body.classList.contains('mask')) {
+        e.stopPropagation();
+        el.classList.toggle('show');
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

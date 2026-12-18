@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>消費税法「原則課税」計算フローチャート（TAC答案順）</title>
+<style>
+:root{
+  --bg:#f4f7fb;
+  --card:#ffffff;
+  --ink:#132436;
+  --muted:#4f6478;
+  --line:#d5e0eb;
+  --primary:#0f2942;
+  --primary-soft:#eaf2fa;
+  --accent:#1a659e;
+  --simple:#0f5c52;
+  --simple-soft:#e7f7f4;
+  --ge-bg:#eff6ff;--ge-ink:#1d4ed8;--ge-bd:#93c5fd;
+  --gt-bg:#fff1f2;--gt-ink:#be123c;--gt-bd:#fda4af;
+  --lt-bg:#fffbeb;--lt-ink:#b45309;--lt-bd:#fcd34d;
+  --le-bg:#ecfdf5;--le-ink:#047857;--le-bd:#6ee7b7;
+  --yes-bg:#fff1f2;--yes-bd:#f43f5e;--yes-ink:#9f1239;
+  --go-bg:#ecfdf5;--go-bd:#10b981;--go-ink:#065f46;
+  --ok-bg:#eff6ff;--ok-bd:#2563eb;--ok-ink:#1e3a8a;
+  --shadow:0 3px 10px rgba(15,41,66,.06);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font:15px/1.68 -apple-system,BlinkMacSystemFont,'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+.wrap{max-width:980px;margin:0 auto;padding:18px 14px 80px}
+
+/* Sticky top bar */
+.topbar{
+  position:sticky;top:0;z-index:50;
+  background:rgba(15,41,66,.96);
+  backdrop-filter:blur(8px);
+  color:#fff;
+  padding:8px 14px;
+  border-bottom:1px solid rgba(255,255,255,.12);
+}
+.topbar-in{
+  max-width:980px;margin:0 auto;
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;
+}
+.brand{font-weight:800;font-size:14px;letter-spacing:.02em;display:flex;align-items:center;gap:8px}
+.brand .pill{background:#2563eb;color:#fff;font-size:11px;padding:2px 8px;border-radius:999px}
+.top-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.btn-top{
+  appearance:none;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);
+  color:#fff;font:600 12px/1.2 inherit;padding:6px 10px;border-radius:8px;cursor:pointer;
+  text-decoration:none;display:inline-flex;align-items:center;gap:5px;
+}
+.btn-top:hover{background:rgba(255,255,255,.2)}
+.btn-top.active{background:#ef4444;border-color:#fca5a5}
+.btn-top.simple-link{background:var(--simple);border-color:#5eead4;font-weight:700}
+.btn-top.simple-link:hover{background:#0d4f47}
+
+/* Trace bar */
+.tracebar{
+  display:none;
+  background:#fff;border-bottom:2px solid #2563eb;
+  padding:7px 14px;position:sticky;top:46px;z-index:45;
+  box-shadow:0 4px 12px rgba(15,41,66,.08);
+}
+.tracebar.show{display:block}
+.tracebar-in{
+  max-width:980px;margin:0 auto;
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;
+}
+.trace-chip{
+  background:#eff6ff;color:#1e3a8a;border:1px solid #bfdbfe;
+  padding:3px 8px;border-radius:999px;font-weight:700;cursor:pointer;
+}
+.trace-reset{
+  margin-left:auto;background:#f1f5f9;border:1px solid #cbd5e1;color:#334155;
+  padding:3px 9px;border-radius:7px;font:700 12px inherit;cursor:pointer;
+}
+
+/* Header card */
+header.hero{
+  background:var(--card);border:1px solid var(--line);border-radius:16px;
+  padding:20px 22px;margin-bottom:18px;box-shadow:var(--shadow);
+}
+.hero-tag{
+  display:inline-block;background:var(--primary-soft);color:var(--primary);
+  font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;margin-bottom:8px;
+}
+h1{margin:0 0 10px;font-size:clamp(20px,3.2vw,26px);line-height:1.35;color:var(--primary)}
+.hero-sub{margin:0 0 14px;color:var(--muted);font-size:14px}
+.legend{
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+  padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;
+  font-size:12px;color:var(--muted);margin-bottom:14px;
+}
+
+/* TAC Answer Sheet Minimap */
+.minimap{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));gap:6px;
+}
+.minimap a{
+  display:flex;flex-direction:column;gap:2px;
+  padding:8px 10px;border-radius:10px;text-decoration:none;
+  background:#f8fafc;border:1px solid #dce5ef;color:var(--ink);
+  transition:transform .12s,border-color .12s,background .12s;
+}
+.minimap a:hover{border-color:#2563eb;background:#eff6ff;transform:translateY(-1px)}
+.minimap .roman{font-size:11px;font-weight:800;color:var(--accent)}
+.minimap .mtitle{font-size:12.5px;font-weight:700;line-height:1.3}
+.minimap a.to-simple{background:var(--simple-soft);border-color:#99f6e4;color:var(--simple)}
+.minimap a.to-simple .roman{color:var(--simple)}
+
+/* Badges (boundaries) */
+b.bd{
+  display:inline-block;padding:1px 7px;border-radius:6px;font-size:.94em;font-weight:800;
+  border:1px solid #cbd5e1;background:#f1f5f9;color:#334155;margin:1px 2px;
+  vertical-align:baseline;
+}
+b.ge{background:var(--ge-bg);color:var(--ge-ink);border-color:var(--ge-bd)}
+b.gt{background:var(--gt-bg);color:var(--gt-ink);border-color:var(--gt-bd)}
+b.lt{background:var(--lt-bg);color:var(--lt-ink);border-color:var(--lt-bd)}
+b.le{background:var(--le-bg);color:var(--le-ink);border-color:var(--le-bd)}
+
+/* Red-sheet mask mode */
+body.mask b.bd{
+  background:#fecdd3 !important;border-color:#fb7185 !important;color:transparent !important;
+  cursor:pointer;user-select:none;
+}
+body.mask b.bd.show{
+  background:#fff1f2 !important;color:#be123c !important;border-color:#fda4af !important;
+}
+.mask-hint{
+  display:none;background:#fff1f2;color:#9f1239;border:1px solid #fecdd3;
+  padding:8px 12px;border-radius:10px;font-size:13px;font-weight:700;margin-bottom:12px;
+}
+body.mask .mask-hint{display:block}
+
+/* Why toggle */
+.why{
+  margin-top:8px;padding:8px 11px;border-radius:8px;
+  background:#f8fafc;border-left:3px solid #94a3b8;
+  font-size:12.5px;color:#475569;line-height:1.55;
+}
+body.no-why .why{display:none}
+
+/* Section container (matches TAC Answer Sheet roman numerals) */
+section.sheet{
+  background:var(--card);border:1px solid var(--line);border-radius:16px;
+  box-shadow:var(--shadow);margin-bottom:20px;overflow:hidden;
+  scroll-margin-top:92px;
+}
+.sheet-head{
+  background:var(--primary);color:#fff;padding:12px 18px;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+}
+.sheet-num{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:30px;height:30px;padding:0 8px;border-radius:8px;
+  background:rgba(255,255,255,.18);font-weight:900;font-size:15px;
+}
+.sheet-head h2{margin:0;font-size:17px;line-height:1.35;font-weight:800}
+.sheet-ref{margin-left:auto;font-size:12px;color:#cbd5e1;font-weight:600}
+.sheet-body{padding:18px}
+
+/* Flowchart Nodes */
+.flow{display:flex;flex-direction:column;gap:0}
+.node{
+  border:2px solid #cbd5e1;border-radius:14px;background:#fff;
+  padding:14px 16px;position:relative;scroll-margin-top:100px;
+  transition:border-color .18s,box-shadow .18s,background .18s;
+}
+.node.active{
+  border-color:#2563eb;box-shadow:0 0 0 4px rgba(37,99,235,.14);background:#fcfdff;
+}
+.node-head{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;
+}
+.step-badge{
+  background:var(--primary);color:#fff;font-size:11px;font-weight:800;
+  padding:2px 8px;border-radius:6px;letter-spacing:.03em;
+}
+.step-badge.sub{background:#334155}
+.step-badge.special{background:#7c3aed}
+.node-title{font-size:16px;font-weight:800;color:var(--primary);margin:0}
+.node-desc{margin:4px 0 10px;font-size:13.5px;color:#334155}
+
+/* Connector Arrow between vertical nodes */
+.arrow-down{
+  display:flex;justify-content:center;align-items:center;
+  height:32px;position:relative;color:#64748b;font-size:12px;font-weight:700;
+}
+.arrow-down::before{
+  content:'';position:absolute;top:0;bottom:4px;left:50%;width:2px;background:#94a3b8;
+  transform:translateX(-50%);
+}
+.arrow-down::after{
+  content:'▼';position:absolute;bottom:-2px;left:50%;transform:translateX(-50%);
+  font-size:11px;color:#64748b;line-height:1;
+}
+.arrow-label{
+  position:relative;z-index:1;background:var(--card);padding:1px 10px;
+  border:1px solid #cbd5e1;border-radius:999px;font-size:11.5px;color:#334155;
+}
+
+/* Split Branches inside a Flowchart Node */
+.branches{
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px;
+}
+.branches.three{grid-template-columns:repeat(3,1fr)}
+.branch{
+  border-radius:11px;padding:11px 12px;border:2px solid #cbd5e1;
+  background:#f8fafc;display:flex;flex-direction:column;gap:6px;
+  cursor:pointer;text-align:left;font:inherit;color:inherit;
+  transition:transform .12s,box-shadow .12s,border-color .12s;
+  text-decoration:none;
+}
+.branch:hover{transform:translateY(-1px);box-shadow:0 4px 10px rgba(15,41,66,.08)}
+.branch.picked{box-shadow:0 0 0 3px rgba(37,99,235,.28)}
+.branch-cond{font-weight:800;font-size:14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.branch-arrow{font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:5px}
+.branch-detail{font-size:12px;color:#475569;line-height:1.45}
+
+/* Branch semantic colors */
+.branch.hit{background:var(--yes-bg);border-color:var(--yes-bd)}
+.branch.hit .branch-arrow{color:var(--yes-ink)}
+.branch.next{background:var(--go-bg);border-color:var(--go-bd)}
+.branch.next .branch-arrow{color:var(--go-ink)}
+.branch.info{background:var(--ok-bg);border-color:var(--ok-bd)}
+.branch.info .branch-arrow{color:var(--ok-ink)}
+.branch.warn{background:#fffbeb;border-color:#f59e0b}
+.branch.warn .branch-arrow{color:#92400e}
+.branch.exempt{background:#f1f5f9;border-color:#64748b}
+.branch.exempt .branch-arrow{color:#334155}
+.branch.to-simple-card{
+  background:linear-gradient(135deg,#0f5c52,#117a6c);border-color:#0d4f47;color:#fff;
+}
+.branch.to-simple-card .branch-cond,
+.branch.to-simple-card .branch-arrow,
+.branch.to-simple-card .branch-detail{color:#fff}
+.branch.to-simple-card b.bd{background:rgba(255,255,255,.18);color:#fff;border-color:rgba(255,255,255,.45)}
+
+.verdict{
+  display:inline-block;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:900;
+}
+.verdict.tax{background:#e11d48;color:#fff}
+.verdict.free{background:#475569;color:#fff}
+.verdict.simple{background:#fff;color:#0f5c52}
+.verdict.full{background:#1d4ed8;color:#fff}
+.verdict.split{background:#d97706;color:#fff}
+
+/* Sub-box inside sheet (TAC answer sheet boxes like 【課税標準額】) */
+.tac-box{
+  border:1.5px solid #94a3b8;border-radius:12px;overflow:hidden;margin-bottom:14px;background:#fff;
+}
+.tac-box:last-child{margin-bottom:0}
+.tac-box-head{
+  background:#eef4fa;border-bottom:1.5px solid #cbd5e1;padding:8px 14px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+}
+.tac-box-head h3{margin:0;font-size:15px;font-weight:800;color:var(--primary)}
+.tac-box-head .subtag{font-size:11.5px;font-weight:700;color:#475569;background:#fff;padding:2px 8px;border-radius:6px;border:1px solid #cbd5e1}
+.tac-box-body{padding:13px 15px}
+
+/* Formula box */
+.formula{
+  background:#0f2942;color:#fff;border-radius:10px;padding:11px 14px;
+  font-weight:800;font-size:14.5px;text-align:center;margin:6px 0 10px;
+  letter-spacing:.02em;
+}
+.formula span{color:#93c5fd}
+
+/* Grid list inside calculation boxes */
+.calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.calc-card{
+  border:1px solid #dce5ef;border-radius:10px;padding:10px 12px;background:#f8fafc;
+}
+.calc-card h4{margin:0 0 5px;font-size:13.5px;color:var(--primary)}
+.calc-card p{margin:0;font-size:13px;color:#334155}
+
+/* Checklist grid */
+.check-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.check-item{
+  background:#f8fafc;border:1px solid #dce5ef;border-radius:9px;padding:9px 11px;
+  font-size:13px;
+}
+.check-item strong{display:block;color:var(--primary);margin-bottom:2px}
+
+/* Compact table for intermediate tax etc. */
+table.flow-tbl{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+table.flow-tbl th,table.flow-tbl td{border:1px solid #d5e0eb;padding:8px 10px;text-align:left}
+table.flow-tbl th{background:#eef4fa;color:var(--primary);font-weight:800}
+table.flow-tbl tr.highlight-row td{background:#fff1f2}
+
+/* Footer */
+footer{
+  font-size:12.5px;color:var(--muted);padding:14px 4px;line-height:1.7;
+}
+footer a{color:var(--accent)}
+
+/* Floating jump to top */
+.fab{
+  position:fixed;bottom:14px;right:14px;z-index:40;
+  background:var(--primary);color:#fff;text-decoration:none;
+  padding:9px 14px;border-radius:999px;font-size:13px;font-weight:800;
+  box-shadow:0 4px 14px rgba(15,41,66,.28);
+}
+
+@media(max-width:680px){
+  .wrap{padding:12px 9px 76px}
+  header.hero{padding:15px 14px}
+  .sheet-body{padding:12px}
+  .branches,.branches.three,.calc-grid,.check-list{grid-template-columns:1fr}
+  .minimap{grid-template-columns:repeat(2,1fr)}
+  .sheet-ref{display:none}
+  .brand span.long{display:none}
+}
+@media print{
+  .topbar,.tracebar,.fab,.minimap{display:none !important}
+  body{background:#fff;font-size:10pt}
+  .wrap{max-width:none;padding:0}
+  section.sheet,.node,.tac-box{break-inside:avoid;box-shadow:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body id="top">
+
+<div class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <span class="pill">原則課税</span>
+      <span>消費税法 計算フロー</span>
+      <span class="long" style="font-weight:500;opacity:.8;font-size:12px">｜TAC答案用紙順</span>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="btn-top" id="btnRed">赤シート：OFF</button>
+      <button type="button" class="btn-top" id="btnWhy">理屈：ON</button>
+      <button type="button" class="btn-top" onclick="window.print()">印刷</button>
+      <a class="btn-top simple-link" href="simple.html">簡易課税フォーマットへ →</a>
+    </div>
+  </div>
+</div>
+
+<div class="tracebar" id="tracebar">
+  <div class="tracebar-in">
+    <strong>辿ったルート：</strong>
+    <div id="traceChips" style="display:flex;gap:5px;flex-wrap:wrap"></div>
+    <button type="button" class="trace-reset" id="traceReset">リセット</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="hero">
+    <span class="hero-tag">税理士試験 消費税法 ｜ TAC答案用紙・計算パターン準拠</span>
+    <h1>一目で思い出す！消費税法「原則課税」計算フローチャート</h1>
+    <p class="hero-sub">上から順番に判定・計算すれば、TACの総合計算答案が完成します。分岐カードをタップするとルートを記録しながら次へジャンプできます。</p>
+    <div class="mask-hint">🔴 暗記モード（赤シート）ON：隠れた数字・条件をタップすると1つずつ確認できます。</div>
+    <div class="legend">
+      <strong>境界の色分け：</strong>
+      <span><b class="bd ge">以上</b> 含む（上）</span>
+      <span><b class="bd gt">超</b> 含まない（上）</span>
+      <span><b class="bd lt">未満</b> 含まない（下）</span>
+      <span><b class="bd le">以下</b> 含む（下）</span>
+      <span><b class="bd">固定率・式</b></span>
+    </div>
+    <nav class="minimap" aria-label="TAC答案用紙の並び順">
+      <a href="#sec1"><span class="roman">Ⅰ</span><span class="mtitle">納税義務の判定</span></a>
+      <a href="#sec2"><span class="roman">Ⅱ</span><span class="mtitle">簡易課税の判定</span></a>
+      <a href="#sec3"><span class="roman">Ⅲ</span><span class="mtitle">課税標準・売上税額</span></a>
+      <a href="#sec4"><span class="roman">Ⅳ</span><span class="mtitle">仕入控除・売返・貸倒</span></a>
+      <a href="#sec5"><span class="roman">Ⅴ</span><span class="mtitle">差引税額・還付</span></a>
+      <a href="#sec6"><span class="roman">Ⅵ</span><span class="mtitle">中間納付税額</span></a>
+      <a href="#sec7"><span class="roman">Ⅶ</span><span class="mtitle">納付税額の確定</span></a>
+      <a href="simple.html" class="to-simple"><span class="roman">別ページ</span><span class="mtitle">簡易課税へ切替 →</span></a>
+    </nav>
+  </header>
+
+  <!-- ==================== Ⅰ 納税義務の有無の判定 ==================== -->
+  <section class="sheet" id="sec1">
+    <div class="sheet-head">
+      <span class="sheet-num">Ⅰ</span>
+      <h2>納税義務の有無の判定</h2>
+      <span class="sheet-ref">法5・9〜12の4（上から順に判定！）</span>
+    </div>
+    <div class="sheet-body">
+      <div class="flow">
+
+        <!-- STEP 1: 基準期間の有無 -->
+        <div class="node" id="n-base">
+          <div class="node-head">
+            <span class="step-badge">判定 1</span>
+            <h3 class="node-title">基準期間はあるか？</h3>
+          </div>
+          <p class="node-desc">
+            個人＝<b class="bd">前々年</b> ／ 法人＝<b class="bd">前々事業年度</b>（1年未満なら <b class="bd">÷ 月数 × 12</b> で年換算。個人は年換算なし）。<br>
+            設立1・2期目の通常法人は「基準期間なし」へ。
+          </p>
+          <div class="branches">
+            <button type="button" class="branch next" data-trace="基準期間：あり" data-go="#n-base-sales">
+              <div class="branch-cond">基準期間あり</div>
+              <div class="branch-arrow">⬇️ 判定 2へ（基準期間の1,000万円判定）</div>
+            </button>
+            <button type="button" class="branch warn" data-trace="基準期間：なし（法人）" data-go="#n-capital">
+              <div class="branch-cond">基準期間なし（新設法人等）</div>
+              <div class="branch-arrow">↘️ 判定 2-Bへ（期首資本金等の判定）</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="arrow-down"><span class="arrow-label">基準期間あり</span></div>
+
+        <!-- STEP 2: 基準期間の課税売上高 -->
+        <div class="node" id="n-base-sales">
+          <div class="node-head">
+            <span class="step-badge">判定 2</span>
+            <h3 class="node-title">基準期間の課税売上高は 1,000万円超か？</h3>
+          </div>
+          <p class="node-desc">
+            <b class="bd">国内課税売上 ＋ 輸出免税売上 − 返品・値引</b>（非課税売上は除く）。<br>
+            基準期間が<strong>課税事業者なら税抜</strong>、<strong>免税事業者なら税込（受取額のまま）</strong>で集計！
+          </p>
+          <div class="branches">
+            <button type="button" class="branch hit" data-trace="基準期間：1,000万円超" data-go="#sec2">
+              <div class="branch-cond"><b class="bd gt">1,000万円超</b> <span class="verdict tax">納税義務あり！！</span></div>
+              <div class="branch-arrow">➡️ Ⅱ 簡易課税の判定へジャンプ！</div>
+              <div class="branch-detail">※5,000万円以下判定に使うので金額を残す</div>
+            </button>
+            <button type="button" class="branch next" data-trace="基準期間：1,000万円以下" data-go="#n-short">
+              <div class="branch-cond"><b class="bd le">1,000万円以下</b>（ちょうど含む）</div>
+              <div class="branch-arrow">⬇️ 判定 3へ（特定期間の確定）</div>
+              <div class="branch-detail">まだ免税は確定しない！次へ進む</div>
+            </button>
+          </div>
+          <div class="why">💡 <strong>ひっかけ注意：</strong>標準税率の税込売上1,100万円は、基準期間が課税なら1,000万円（以下）、免税なら1,100万円（超）で結論が逆になる！</div>
+        </div>
+
+        <div class="arrow-down"><span class="arrow-label">基準期間なし（法人のみ確認）</span></div>
+
+        <!-- STEP 2-B: 期首資本金等（新設法人） -->
+        <div class="node" id="n-capital" style="border-color:#f59e0b">
+          <div class="node-head">
+            <span class="step-badge special">判定 2-B（新設法人）</span>
+            <h3 class="node-title">期首の資本金または出資金は 1,000万円以上か？</h3>
+          </div>
+          <p class="node-desc">
+            基準期間がない法人（設立1・2期目など）は<strong>期首</strong>の金額で判定（期末ではない！）。<br>
+            ※売上は「超」だが、資本金は「<strong>以上</strong>」（1,000万円ちょうどで課税！）。
+          </p>
+          <div class="branches">
+            <button type="button" class="branch hit" data-trace="期首資本金：1,000万円以上" data-go="#sec2">
+              <div class="branch-cond"><b class="bd ge">1,000万円以上</b> <span class="verdict tax">納税義務あり！！</span></div>
+              <div class="branch-arrow">➡️ Ⅱ 簡易課税の判定へジャンプ！</div>
+              <div class="branch-detail">新設法人の特例（法12条の2）</div>
+            </button>
+            <button type="button" class="branch warn" data-trace="期首資本金：1,000万円未満" data-go="#n-specific">
+              <div class="branch-cond"><b class="bd lt">1,000万円未満</b></div>
+              <div class="branch-arrow">⬇️ 判定 2-Cへ（特定新規設立法人の判定）</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="arrow-down"><span class="arrow-label">1,000万円未満</span></div>
+
+        <!-- STEP 2-C: 特定新規設立法人 -->
+        <div class="node" id="n-specific" style="border-color:#7c3aed">
+          <div class="node-head">
+            <span class="step-badge special">判定 2-C（特定新規設立法人）</span>
+            <h3 class="node-title">特定新規設立法人に該当するか？（①＆②の両方）</h3>
+          </div>
+          <p class="node-desc">
+            <strong>① 支配要件：</strong>期首に他の者（親会社等）が株式等を直接・間接に <b class="bd gt">50%超</b> 保有している等<br>
+            <strong>② 規模要件：</strong>支配者（または一定の特殊関係法人）の基準期間相当期間の課税売上高が <b class="bd gt">5億円超</b>（または国内外の総収入金額が <b class="bd gt">50億円超</b>）
+          </p>
+          <div class="branches">
+            <button type="button" class="branch hit" data-trace="特定新規設立法人：該当" data-go="#sec2">
+              <div class="branch-cond">①・②を両方満たす <span class="verdict tax">納税義務あり！！</span></div>
+              <div class="branch-arrow">➡️ Ⅱ 簡易課税の判定へジャンプ！</div>
+              <div class="branch-detail">特定新規設立法人の特例（法12条の3）</div>
+            </button>
+            <button type="button" class="branch next" data-trace="特定新規設立法人：非該当" data-go="#n-short">
+              <div class="branch-cond">どちらかを満たさない</div>
+              <div class="branch-arrow">⬇️ 判定 3へ（特定期間の判定へ）</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="arrow-down"><span class="arrow-label">次に特定期間を確定する</span></div>
+
+        <!-- STEP 3: 特定期間の確定（短期事業年度判定が先！） -->
+        <div class="node" id="n-short">
+          <div class="node-head">
+            <span class="step-badge">判定 3（期間確定が先！）</span>
+            <h3 class="node-title">特定期間はいつ？（短期事業年度の判定）</h3>
+          </div>
+          <p class="node-desc">
+            <strong>個人：</strong><b class="bd">前年1月1日〜6月30日</b>（確定 → 判定4へ）。<br>
+            <strong>法人：</strong>まず前期の長さを確認！（<strong>7か月は前期の判定、6か月は集計の長さ、2か月は集計後の余裕</strong>）
+          </p>
+          <div class="branches three">
+            <button type="button" class="branch next" data-trace="前期：7か月超（通常）" data-go="#n-spec-amount">
+              <div class="branch-cond">前期 <b class="bd gt">7か月超</b></div>
+              <div class="branch-arrow">⬇️ 前期の最初の6か月 → 判定 4へ</div>
+              <div class="branch-detail">※6か月後の末日の翌日〜前期末が<b class="bd lt">2か月未満</b>なら短期扱いへ</div>
+            </button>
+            <button type="button" class="branch warn" data-trace="前期：7か月以下（短期）" data-go="#n-prev2">
+              <div class="branch-cond">前期 <b class="bd le">7か月以下</b>（短期）</div>
+              <div class="branch-arrow">⬇️ 判定 3-Bへ（前々期を確認）</div>
+              <div class="branch-detail">ちょうど7か月も短期事業年度！</div>
+            </button>
+            <button type="button" class="branch exempt" data-trace="前期なし（設立1期目）" data-go="#n-except">
+              <div class="branch-cond">前期なし（設立1期目）</div>
+              <div class="branch-arrow">⤵️ 特定期間なし → 判定 5へ</div>
+              <div class="branch-detail">金額判定（判定4）を飛ばす</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="arrow-down"><span class="arrow-label">前期が短期事業年度のとき</span></div>
+
+        <!-- STEP 3-B: 前々期の判定 -->
+        <div class="node" id="n-prev2">
+          <div class="node-head">
+            <span class="step-badge sub">判定 3-B（短期のとき）</span>
+            <h3 class="node-title">前々期は特定期間に使えるか？</h3>
+          </div>
+          <p class="node-desc">
+            前々期が<strong>ない</strong>、または<strong>当期の基準期間に含まれる</strong>場合は「特定期間なし」。<br>
+            それ以外：前々期が <b class="bd gt">6か月超</b> → 最初の6か月 ／ <b class="bd le">6か月以下</b> → 前々期の全期間。<br>
+            <strong>最後の関門：</strong>その期間の末日の翌日〜<strong>前期末</strong>までが <b class="bd lt">2か月未満</b> なら「特定期間なし」！
+          </p>
+          <div class="branches">
+            <button type="button" class="branch next" data-trace="前々期：特定期間確定" data-go="#n-spec-amount">
+              <div class="branch-cond">前期末まで <b class="bd ge">2か月以上</b> あり</div>
+              <div class="branch-arrow">⬇️ 特定期間確定 → 判定 4へ</div>
+            </button>
+            <button type="button" class="branch exempt" data-trace="前々期：特定期間なし" data-go="#n-except">
+              <div class="branch-cond">前々期なし / 基準重複 / <b class="bd lt">2か月未満</b></div>
+              <div class="branch-arrow">⤵️ 特定期間なし → 判定 5へ</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="arrow-down"><span class="arrow-label">特定期間あり</span></div>
+
+        <!-- STEP 4: 特定期間の課税売上高・給与等支払額 -->
+        <div class="node" id="n-spec-amount">
+          <div class="node-head">
+            <span class="step-badge">判定 4</span>
+            <h3 class="node-title">特定期間の課税売上高・給与等支払額は 1,000万円超か？</h3>
+          </div>
+          <p class="node-desc">
+            確定した特定期間だけで集計（<strong>年換算しない！</strong>）。<br>
+            国内事業者は、課税売上高の代わりに<strong>給与等支払額</strong>で判定できる（有利な方を選べる＝<strong>両方1,000万円超</strong>のときだけ課税！）。
+          </p>
+          <div class="branches">
+            <button type="button" class="branch hit" data-trace="特定期間：売上＆給与とも1,000万円超" data-go="#sec2">
+              <div class="branch-cond">売上 <b class="bd gt">1,000万円超</b> かつ 給与 <b class="bd gt">1,000万円超</b> <span class="verdict tax">納税義務あり！！</span></div>
+              <div class="branch-arrow">➡️ Ⅱ 簡易課税の判定へジャンプ！</div>
+              <div class="branch-detail">※売上のみで判定する指定がある場合は売上1,000万円超で即課税</div>
+            </button>
+            <button type="button" class="branch next" data-trace="特定期間：どちらかが1,000万円以下" data-go="#n-except">
+              <div class="branch-cond">売上または給与が <b class="bd le">1,000万円以下</b></div>
+              <div class="branch-arrow">⬇️ 判定 5へ（免税制限・届出の最終確認）</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="arrow-down"><span class="arrow-label">基準・特定・新設をクリア</span></div>
+
+        <!-- STEP 5: 課税選択・インボイス・免税制限 -->
+        <div class="node" id="n-except">
+          <div class="node-head">
+            <span class="step-badge">判定 5（最終チェック）</span>
+            <h3 class="node-title">届出・インボイス登録・その他の免税制限はあるか？</h3>
+          </div>
+          <div class="check-list">
+            <div class="check-item"><strong>① 課税事業者選択届出書</strong>当期に効力あり（原則2年縛り）</div>
+            <div class="check-item"><strong>② インボイス登録（適格請求書）</strong>登録日以後は課税事業者（※2割・3割特例を確認！）</div>
+            <div class="check-item"><strong>③ 調整対象固定資産 / 高額特定資産</strong><b class="bd ge">税抜100万円以上</b>（課税選択等）/<b class="bd ge">税抜1,000万円以上</b>（本則取得）→ 原則3年縛り</div>
+            <div class="check-item"><strong>④ 相続・合併・分割・特定収入等</strong>被相続人・被合併法人等の基準期間売上で判定</div>
+          </div>
+          <div class="branches" style="margin-top:12px">
+            <button type="button" class="branch hit" data-trace="特例・登録あり" data-go="#sec2">
+              <div class="branch-cond">いずれかに該当あり <span class="verdict tax">納税義務あり！！</span></div>
+              <div class="branch-arrow">➡️ Ⅱ 簡易課税（＋2割/3割特例）の判定へ</div>
+            </button>
+            <button type="button" class="branch exempt" data-trace="すべて該当なし（免税）" data-go="#n-except">
+              <div class="branch-cond">すべて該当なし <span class="verdict free">納税義務なし（免税）！！</span></div>
+              <div class="branch-arrow">■ 国内取引の計算はここで終了（輸入は別）</div>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== Ⅱ 簡易課税制度の適用の有無の判定 ==================== -->
+  <section class="sheet" id="sec2">
+    <div class="sheet-head" style="background:linear-gradient(90deg,#0f2942,#0f5c52)">
+      <span class="sheet-num">Ⅱ</span>
+      <h2>簡易課税制度の適用の有無の判定</h2>
+      <span class="sheet-ref">法37（納税義務あり → 原則か簡易かを決定！）</span>
+    </div>
+    <div class="sheet-body">
+      <div class="flow">
+        <div class="node" id="n-simple-check">
+          <div class="node-head">
+            <span class="step-badge" style="background:var(--simple)">分岐点</span>
+            <h3 class="node-title">次の3つをすべて満たすか？（＋ 2割・3割特例の確認）</h3>
+          </div>
+          <div class="check-list" style="margin-bottom:10px">
+            <div class="check-item"><strong>① 届出書を出したか？</strong>「簡易課税制度選択届出書」を原則・適用期の前日までに提出（有効・原則2年継続）</div>
+            <div class="check-item"><strong>② 基準期間の課税売上高</strong><b class="bd le">5,000万円以下</b> か？（※基準期間がない場合はクリア）</div>
+            <div class="check-item"><strong>③ 適用制限はないか？</strong>調整対象固定資産・高額特定資産等の取得による簡易制限期間中でないこと</div>
+            <div class="check-item" style="background:#f5f3ff;border-color:#c4b5fd"><strong>★ 2割・3割特例（インボイス）</strong>登録がなければ免税となる事業者等 → 2割（80%控除）/ 3割（70%控除）も簡易側で計算！</div>
+          </div>
+
+          <div class="branches">
+            <a class="branch to-simple-card" href="simple.html">
+              <div class="branch-cond">①〜③すべてYES <span class="verdict simple">簡易課税 適用あり！！</span></div>
+              <div class="branch-arrow">👉 簡易課税フォーマットページへ移動 →</div>
+              <div class="branch-detail">TACの簡易課税答案用紙順（売返・貸倒が先→業種別→基礎税額→75%特例）で表示！</div>
+            </a>
+            <button type="button" class="branch info" data-trace="原則課税で計算" data-go="#sec3">
+              <div class="branch-cond">1つでもNO（<b class="bd gt">5,000万円超</b>・届出なし等）</div>
+              <div class="branch-arrow">⬇️ 原則課税で Ⅲ 課税標準額へ進む</div>
+              <div class="branch-detail">※5,000万円超でも届出の効力自体は消えない（翌期以降に注意）</div>
+            </button>
+          </div>
+          <div class="why">💡 <strong>よくある勘違い：</strong>簡易課税の上限は<strong>5,000万円以下</strong>（基準期間）。「5億円以下」は原則課税の仕入控除（全額控除か按分か）の基準！</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== Ⅲ 課税標準額に対する消費税額の計算等 ==================== -->
+  <section class="sheet" id="sec3">
+    <div class="sheet-head">
+      <span class="sheet-num">Ⅲ</span>
+      <h2>課税標準額に対する消費税額の計算等</h2>
+      <span class="sheet-ref">法28・29・39③（TAC答案用紙の枠順）</span>
+    </div>
+    <div class="sheet-body">
+      <div class="tac-box">
+        <div class="tac-box-head">
+          <h3>【課税標準額】</h3>
+          <span class="subtag">割戻し計算 ｜ 千円未満切捨</span>
+        </div>
+        <div class="tac-box-body">
+          <div class="calc-grid">
+            <div class="calc-card">
+              <h4>(1) 標準税率（7.8%対象）</h4>
+              <p>国内課税売上（税込）× <b class="bd">100 ÷ 110</b><br>※割合 <b class="bd lt">95%未満</b> なら<strong>特定課税仕入れ（リバースチャージ）</strong>の支払対価を加算！<br>→ 合計の <b class="bd lt">1,000円未満切捨</b></p>
+            </div>
+            <div class="calc-card">
+              <h4>(2) 軽減税率（6.24%対象）</h4>
+              <p>国内軽減課税売上（税込）× <b class="bd">100 ÷ 108</b><br>（持帰り飲食料品・定期購読新聞など）<br>→ 合計の <b class="bd lt">1,000円未満切捨</b></p>
+            </div>
+          </div>
+          <div class="why">💡 <strong>忘れやすいポイント：</strong>①返品・値引はここでは引かない（後で控除）。②輸出免税・非課税・不課税は入れない。③固定資産売却・みなし譲渡（個人家事消費／法人役員贈与）を拾う。④切捨前の数字はⅣの課税売上割合に使う！</div>
+        </div>
+      </div>
+
+      <div class="tac-box">
+        <div class="tac-box-head">
+          <h3>【課税標準額に対する消費税額】</h3>
+          <span class="subtag">国税分 ｜ 1円未満切捨</span>
+        </div>
+        <div class="tac-box-body">
+          <div class="formula">(1) 標準課税標準額 × <span>7.8%</span> ＋ (2) 軽減課税標準額 × <span>6.24%</span></div>
+          <div class="why">💡 各税率ごとに1円未満切捨てしてから合計する（国税7.8%＋地方2.2%＝10%、国税6.24%＋地方1.76%＝8%）。</div>
+        </div>
+      </div>
+
+      <div class="tac-box">
+        <div class="tac-box-head">
+          <h3>【控除過大調整税額】（貸倒回収）</h3>
+          <span class="subtag">加算 ＋</span>
+        </div>
+        <div class="tac-box-body">
+          過去に貸倒控除した売掛金の回収額（税込）× <b class="bd">7.8 ÷ 110</b>（軽減は <b class="bd">6.24 ÷ 108</b>）<br>
+          <span style="font-size:13px;color:var(--muted)">※通常の売掛金回収は対象外。元の売上の税率で計算して加算！</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== Ⅳ 仕入れに係る消費税額の計算等 ==================== -->
+  <section class="sheet" id="sec4">
+    <div class="sheet-head">
+      <span class="sheet-num">Ⅳ</span>
+      <h2>仕入れに係る消費税額の計算等</h2>
+      <span class="sheet-ref">法30〜36・38・39（原則課税の心臓部！）</span>
+    </div>
+    <div class="sheet-body">
+
+      <!-- 課税売上割合 -->
+      <div class="tac-box">
+        <div class="tac-box-head">
+          <h3>【課税売上割合】</h3>
+          <span class="subtag">税抜・返還控除後（貸倒は引かない）</span>
+        </div>
+        <div class="tac-box-body">
+          <div class="formula">分子（国内課税売上 ＋ 輸出免税売上） ÷ 分母（分子 ＋ 非課税売上）</div>
+          <div class="calc-grid">
+            <div class="calc-card">
+              <h4>分子・分母の注意点</h4>
+              <p>・<strong>輸出免税売上</strong>は分子・分母の両方に入れる<br>・<strong>土地売却・住宅家賃・預金利息</strong>は分母のみ<br>・補助金・寄附金（不課税）は両方に入れない</p>
+            </div>
+            <div class="calc-card">
+              <h4>有価証券・金銭債権の特例</h4>
+              <p>・株式等の譲渡は対価の <b class="bd">5%</b> だけを分母へ<br>・自らの資産の譲渡等で得た売掛金の譲渡は<strong>除外</strong><br>・端数は切り捨てずに分数・割合のまま残す</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 控除対象仕入税額の分岐フロー -->
+      <div class="tac-box">
+        <div class="tac-box-head">
+          <h3>【控除対象仕入税額】</h3>
+          <span class="subtag">まず「全額控除」か「按分」かを判定！</span>
+        </div>
+        <div class="tac-box-body">
+          <div class="node" id="n-95" style="margin-bottom:12px">
+            <div class="node-head">
+              <span class="step-badge">仕入判定</span>
+              <h3 class="node-title">全額控除できるか？（95%ルール ＆ 5億円基準）</h3>
+            </div>
+            <p class="node-desc">
+              当期の課税売上高（返品控除後・1年未満は年換算）と課税売上割合をチェック！
+            </p>
+            <div class="branches">
+              <button type="button" class="branch info" data-trace="仕入：全額控除" data-go="#n-input-calc">
+                <div class="branch-cond">売上 <b class="bd le">5億円以下</b> かつ 割合 <b class="bd ge">95%以上</b> <span class="verdict full">全額控除！！</span></div>
+                <div class="branch-arrow">⬇️ 課税仕入れ等の税額を全額控除！</div>
+                <div class="branch-detail">※リバースチャージも当分の間なし</div>
+              </button>
+              <button type="button" class="branch warn" data-trace="仕入：按分計算" data-go="#n-anbun">
+                <div class="branch-cond">売上 <b class="bd gt">5億円超</b> または 割合 <b class="bd lt">95%未満</b> <span class="verdict split">按分計算！！</span></div>
+                <div class="branch-arrow">⬇️ 個別対応方式 vs 一括比例配分方式へ</div>
+                <div class="branch-detail">※割合95%未満ならリバースチャージも確認！</div>
+              </button>
+            </div>
+          </div>
+
+          <div class="node" id="n-input-calc" style="margin-bottom:12px">
+            <div class="node-head">
+              <span class="step-badge sub">集計</span>
+              <h3 class="node-title">〔課税仕入れ等の税額の合計額の計算〕</h3>
+            </div>
+            <p class="node-desc">
+              国内課税仕入れ（税込）× <b class="bd">7.8 ÷ 110</b>（軽減 <b class="bd">6.24 ÷ 108</b>）＋ 輸入引取税額 − 仕入返還等税額。
+            </p>
+            <div class="check-list">
+              <div class="check-item"><strong>① インボイス保存 ＆ 少額特例</strong>基準 <b class="bd le">1億円以下</b> or 特定 <b class="bd le">5,000万円以下</b> → 1取引 <b class="bd lt">税込1万円未満</b> は帳簿のみでOK</div>
+              <div class="check-item"><strong>② 免税事業者からの仕入（経過措置）</strong>R5.10〜 <b class="bd">80%</b> → R8.10〜 <b class="bd">70%</b> → R10.10〜 <b class="bd">50%</b> → R12.10〜 <b class="bd">30%</b></div>
+              <div class="check-item"><strong>③ 対象外に注意</strong>給与・法定福利費・保険料・減価償却費・租税公課は課税仕入れにしない！</div>
+              <div class="check-item"><strong>④ 棚卸資産の調整</strong>免→課で期首在庫を<b class="bd">加算＋</b> ／ 課→免で期末在庫を<b class="bd">減算−</b></div>
+            </div>
+          </div>
+
+          <div class="node" id="n-anbun" style="margin-bottom:12px">
+            <div class="node-head">
+              <span class="step-badge sub">按分時のみ</span>
+              <h3 class="node-title">個別対応方式 vs 一括比例配分方式（有利選択）</h3>
+            </div>
+            <div class="calc-grid">
+              <div class="calc-card" style="background:#eff6ff;border-color:#bfdbfe">
+                <h4>個別対応方式（用途区分あり）</h4>
+                <p><b class="bd">課税のみ(A) ＋ 共通(C) × 課税売上割合</b><br>※非課税のみ(B)は控除ゼロ。承認済みの「課税売上割合に準ずる割合」は共通分に使える。</p>
+              </div>
+              <div class="calc-card" style="background:#fffbeb;border-color:#fde68a">
+                <h4>一括比例配分方式（2年継続縛り）</h4>
+                <p><b class="bd">(A ＋ B ＋ C) × 課税売上割合</b><br>※一度選ぶと原則<strong>2年間継続</strong>が必要。両方使えるなら金額が大きい方を有利選択！</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="node" id="n-adjust">
+            <div class="node-head">
+              <span class="step-badge sub">調整計算</span>
+              <h3 class="node-title">〔調整対象固定資産に係る控除税額の調整〕</h3>
+            </div>
+            <div class="calc-grid">
+              <div class="calc-card">
+                <h4>① 著しい変動（第3年度末保有）</h4>
+                <p><b class="bd ge">税抜100万円以上</b> ＋ 比例配分等で取得<br>変動差 <b class="bd ge">5ポイント以上</b> かつ 変動率 <b class="bd ge">50%以上</b><br>→ <b class="bd">基準税額 × 通算割合 − 当初控除額</b> を加減</p>
+              </div>
+              <div class="calc-card">
+                <h4>② 用途の転用（個別対応の専用資産）</h4>
+                <p>課税専用→非課税専用は<strong>減算−</strong>、逆は<strong>加算＋</strong><br>1年以内 <b class="bd">全額</b> ／ 1年超2年以内 <b class="bd">2/3</b> ／ 2年超3年以内 <b class="bd">1/3</b></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 売返・貸倒・控除税額小計 -->
+      <div class="calc-grid">
+        <div class="tac-box" style="margin-bottom:0">
+          <div class="tac-box-head"><h3>【売上げの返還等対価に係る税額】</h3><span class="subtag">控除 −</span></div>
+          <div class="tac-box-body">
+            税込返還額 × <b class="bd">7.8 ÷ 110</b>（軽減 <b class="bd">6.24 ÷ 108</b>）<br>
+            <span style="font-size:12.5px;color:var(--muted)">※リバースチャージ返還があれば ×7.8% を加算</span>
+          </div>
+        </div>
+        <div class="tac-box" style="margin-bottom:0">
+          <div class="tac-box-head"><h3>【貸倒れに係る消費税額】</h3><span class="subtag">控除 −</span></div>
+          <div class="tac-box-body">
+            税込貸倒確定額 × <b class="bd">7.8 ÷ 110</b>（軽減 <b class="bd">6.24 ÷ 108</b>）<br>
+            <span style="font-size:12.5px;color:var(--muted)">※売掛金の未入金だけでは不可。事実を証する書類保存</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="formula" style="margin-top:12px">【控除税額小計】 ＝ <span>控除対象仕入税額</span> ＋ <span>売上返還税額</span> ＋ <span>貸倒税額</span></div>
+    </div>
+  </section>
+
+  <!-- ==================== Ⅴ 差引税額又は控除不足還付税額の計算 ==================== -->
+  <section class="sheet" id="sec5">
+    <div class="sheet-head">
+      <span class="sheet-num">Ⅴ</span>
+      <h2>差引税額又は控除不足還付税額の計算</h2>
+      <span class="sheet-ref">国税通則法119</span>
+    </div>
+    <div class="sheet-body">
+      <div class="formula">（売上税額 ＋ 控除過大調整税額） − 控除税額小計</div>
+      <div class="branches">
+        <div class="branch hit" style="cursor:default">
+          <div class="branch-cond">計算結果が プラス（納付）</div>
+          <div class="branch-arrow">→ <b class="bd lt">100円未満切捨</b> して「差引税額」</div>
+          <div class="branch-detail">例：12,389円 → 12,300円</div>
+        </div>
+        <div class="branch info" style="cursor:default">
+          <div class="branch-cond">計算結果が マイナス（還付）</div>
+          <div class="branch-arrow">→ <strong>切捨てなし！</strong>「控除不足還付税額」</div>
+          <div class="branch-detail">例：−12,389円 → 12,389円のまま還付</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== Ⅵ 中間納付税額の計算 ==================== -->
+  <section class="sheet" id="sec6">
+    <div class="sheet-head">
+      <span class="sheet-num">Ⅵ</span>
+      <h2>中間納付税額の計算</h2>
+      <span class="sheet-ref">法42（必ず「一月 → 三月 → 六月」の順で判定！）</span>
+    </div>
+    <div class="sheet-body">
+      <p class="node-desc">
+        直前の課税期間の<strong>確定消費税額（国税分・中間控除前）</strong>÷ 直前期の月数 × 対象月数 で上から順番に判定！
+      </p>
+      <table class="flow-tbl">
+        <thead>
+          <tr>
+            <th>判定順</th>
+            <th>判定式（直前期確定税額 ÷ 月数 × 対象月数）</th>
+            <th>年換算の目安</th>
+            <th>中間納付税額（各回 <b class="bd lt">100円未満切捨</b>）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>① 一月中間</strong></td>
+            <td>1か月分 <b class="bd gt">400万円超</b></td>
+            <td>4,800万円超</td>
+            <td>1か月分（百円未満切捨）× <b class="bd">11回</b></td>
+          </tr>
+          <tr>
+            <td><strong>② 三月中間</strong></td>
+            <td>3か月分 <b class="bd gt">100万円超</b></td>
+            <td>400万円超〜4,800万円以下</td>
+            <td>3か月分（百円未満切捨）× <b class="bd">3回</b></td>
+          </tr>
+          <tr>
+            <td><strong>③ 六月中間</strong></td>
+            <td>6か月分 <b class="bd gt">24万円超</b></td>
+            <td>48万円超〜400万円以下</td>
+            <td>6か月分（百円未満切捨）× <b class="bd">1回</b></td>
+          </tr>
+          <tr>
+            <td><strong>④ 対象外</strong></td>
+            <td>6か月分 <b class="bd le">24万円以下</b></td>
+            <td>48万円以下</td>
+            <td>原則不要（<b class="bd">0円</b> ※任意の中間申告等に注意）</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ==================== Ⅶ 納付税額又は中間納付還付税額の計算 ==================== -->
+  <section class="sheet" id="sec7">
+    <div class="sheet-head">
+      <span class="sheet-num">Ⅶ</span>
+      <h2>納付税額又は中間納付還付税額の計算</h2>
+      <span class="sheet-ref">法45・52・53</span>
+    </div>
+    <div class="sheet-body">
+      <div class="formula">納付税額 ＝ <span>Ⅴ 差引税額</span> − <span>Ⅵ 中間納付税額</span></div>
+      <div class="calc-grid">
+        <div class="calc-card">
+          <h4>マイナスなら「中間納付還付税額」</h4>
+          <p>差引10万円 − 中間12万円 → 2万円の中間納付還付。<br>Ⅴが控除不足還付なら、中間納付額は全額還付として別記！</p>
+        </div>
+        <div class="calc-card">
+          <h4>地方消費税も問われたら</h4>
+          <p>差引税額 × <b class="bd">22 ÷ 78</b> → <b class="bd lt">100円未満切捨</b> − 地方の中間納付譲渡割額（国税と別精算）。</p>
+        </div>
+      </div>
+      <div style="margin-top:14px;text-align:center">
+        <a class="btn-top simple-link" href="simple.html" style="padding:11px 20px;font-size:14px">簡易課税フォーマットページを見る →</a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    参照：TAC消費税法 上級演習②答案用紙・基礎マスター実力テストNo.3-④／No.4-④答案用紙・基本テキストNo.1〜4・2027年度版理論マスター・国税庁タックスアンサー。<br>
+    ※特殊な組織再編・国外事業者・積上げ計算指定の個別要件は問題文・教材を確認してください。
+  </footer>
+</div>
+
+<a class="fab" href="#top">↑ 先頭</a>
+
+<script>
+(() => {
+  const btnRed = document.getElementById('btnRed');
+  const btnWhy = document.getElementById('btnWhy');
+  const tracebar = document.getElementById('tracebar');
+  const traceChips = document.getElementById('traceChips');
+  const traceReset = document.getElementById('traceReset');
+  let trace = [];
+
+  // Red sheet & Why toggles
+  function syncPrefs(red, why) {
+    document.body.classList.toggle('mask', red);
+    document.body.classList.toggle('no-why', !why);
+    btnRed.classList.toggle('active', red);
+    btnRed.textContent = '赤シート：' + (red ? 'ON' : 'OFF');
+    btnWhy.textContent = '理屈：' + (why ? 'ON' : 'OFF');
+    if (!red) document.querySelectorAll('b.bd.show').forEach(el => el.classList.remove('show'));
+    try { sessionStorage.setItem('taxFlowV2', JSON.stringify({ red, why })); } catch {}
+  }
+
+  let init = { red: false, why: true };
+  try { init = JSON.parse(sessionStorage.getItem('taxFlowV2')) || init; } catch {}
+  syncPrefs(!!init.red, init.why !== false);
+
+  btnRed.onclick = () => syncPrefs(!document.body.classList.contains('mask'), !document.body.classList.contains('no-why'));
+  btnWhy.onclick = () => syncPrefs(document.body.classList.contains('mask'), document.body.classList.contains('no-why'));
+
+  document.querySelectorAll('b.bd').forEach(el => {
+    el.addEventListener('click', (e) => {
+      if (document.body.classList.contains('mask')) {
+        e.stopPropagation();
+        el.classList.toggle('show');
+      }
+    });
+  });
+
+  // Flowchart interactive trace
+  function renderTrace() {
+    tracebar.classList.toggle('show', trace.length > 0);
+    traceChips.innerHTML = '';
+    trace.forEach((item, idx) => {
+      const span = document.createElement('span');
+      span.className = 'trace-chip';
+      span.textContent = (idx + 1) + '. ' + item.label;
+      span.title = 'この判定に戻る';
+      span.onclick = () => {
+        trace = trace.slice(0, idx);
+        renderTrace();
+        const el = document.getElementById(item.fromId);
+        if (el) {
+          highlightNode(el);
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      };
+      traceChips.appendChild(span);
+    });
+  }
+
+  function highlightNode(el) {
+    document.querySelectorAll('.node.active').forEach(n => n.classList.remove('active'));
+    if (el && el.classList.contains('node')) el.classList.add('active');
+  }
+
+  document.querySelectorAll('button.branch[data-go]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (document.body.classList.contains('mask')) return;
+      const parentNode = btn.closest('.node');
+      const fromId = parentNode ? parentNode.id : '';
+      const label = btn.dataset.trace || '';
+      const targetSel = btn.dataset.go;
+
+      // Clear previous picked in same node
+      if (parentNode) parentNode.querySelectorAll('.branch.picked').forEach(b => b.classList.remove('picked'));
+      btn.classList.add('picked');
+
+      // Update trace (replace if same fromId exists)
+      const existingIdx = trace.findIndex(t => t.fromId === fromId);
+      if (existingIdx >= 0) trace = trace.slice(0, existingIdx);
+      if (label) trace.push({ fromId, label });
+      renderTrace();
+
+      const target = document.querySelector(targetSel);
+      if (target) {
+        highlightNode(target);
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  });
+
+  traceReset.onclick = () => {
+    trace = [];
+    document.querySelectorAll('.branch.picked').forEach(b => b.classList.remove('picked'));
+    document.querySelectorAll('.node.active').forEach(n => n.classList.remove('active'));
+    renderTrace();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+})();
+</script>
+</body>
+</html>
